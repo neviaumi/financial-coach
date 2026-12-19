@@ -1,6 +1,7 @@
 import { css, html, LitElement, nothing } from "lit";
 import { unsafeHTML } from "lit/directives/unsafe-html.js";
 import { map } from "lit/directives/map.js";
+import { customElement } from "lit/decorators.js";
 import { statement } from "@/signals.ts";
 import { prefixedElementName } from "@/prefixed-element-name.ts";
 import { createColumnHelper, getValueFromInfo } from "@/data-table.ts";
@@ -15,6 +16,7 @@ import "@wa/components/card/card.js";
 
 const aiReviewElementName = prefixedElementName<"ai-review">("ai-review");
 
+@customElement(aiReviewElementName)
 export class AiReviewElement extends LitElement {
   static override styles = withWAStyles(css`
     wa-card::part(header) {
@@ -157,6 +159,7 @@ const columns = [
   }),
 ];
 
+@customElement(elementName)
 export class BodyElement extends LitElement {
   static override styles = withWAStyles(css`
     :host {
@@ -219,9 +222,6 @@ export class BodyElement extends LitElement {
     ].join("_");
   }
 }
-
-customElements.define(aiReviewElementName, AiReviewElement);
-customElements.define(elementName, BodyElement);
 
 declare global {
   interface HTMLElementTagNameMap {

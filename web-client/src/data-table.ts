@@ -1,5 +1,6 @@
 import { css, html, LitElement, nothing } from "lit";
 import { prefixedElementName } from "@/prefixed-element-name.ts";
+import { customElement, property } from "lit/decorators.js";
 import {
   type ColumnDef as _ColumnDef,
   flexRender,
@@ -15,6 +16,7 @@ export function getValueFromInfo(info: { getValue: () => unknown }) {
 export { createColumnHelper } from "@tanstack/lit-table";
 export type ColumnDef<T> = _ColumnDef<T>;
 
+@customElement(elementName)
 export class DataTableElement<TData> extends LitElement {
   static override styles = withWAStyles(css`
     tbody tr td {
@@ -22,22 +24,14 @@ export class DataTableElement<TData> extends LitElement {
     }
   `);
 
-  static override properties = {
-    data: { type: Array },
-    columns: { type: Array },
-    calculateRowTitle: { attribute: false },
-  };
+  @property({ type: Array })
+  data: TData[] = [];
 
-  declare data: TData[];
-  declare columns: ColumnDef<TData>[];
-  declare calculateRowTitle: (row: TData) => string;
+  @property({ type: Array })
+  columns: ColumnDef<TData>[] = [];
 
-  constructor() {
-    super();
-    this.data = [];
-    this.columns = [];
-    this.calculateRowTitle = () => "";
-  }
+  @property({ attribute: false })
+  calculateRowTitle: (row: TData) => string = () => "";
   private tableController = new TableController<TData>(this);
   override render() {
     const table = this.tableController.table({
@@ -88,7 +82,6 @@ export class DataTableElement<TData> extends LitElement {
     `;
   }
 }
-customElements.define(elementName, DataTableElement);
 
 declare global {
   interface HTMLElementTagNameMap {

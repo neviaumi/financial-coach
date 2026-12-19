@@ -11,6 +11,8 @@
       "@public/*": ["public/*"]
     },
     "types": ["vite/client"],
+    "experimentalDecorators": true,
+    "useDefineForClassFields": false,
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true,

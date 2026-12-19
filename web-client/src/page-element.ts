@@ -1,4 +1,5 @@
 import { css, html, LitElement } from "lit";
+import { customElement } from "lit/decorators.js";
 import { prefixedElementName } from "@/prefixed-element-name.ts";
 import { getMonthlyStatement } from "@/async.ts";
 import { toYearMonthCode } from "@app/bank-statement/year-month-code";
@@ -86,6 +87,7 @@ const cssVariables = css`
  * @slot - This element has a slot
  * @csspart button - The button
  */
+@customElement(elementName)
 export class PageElement extends LitElement {
   static override styles = withWAStyles([
     themeStyles,
@@ -146,8 +148,6 @@ export class PageElement extends LitElement {
     return html` <div role="alert">${e.message}</div> `;
   };
 }
-
-customElements.define(elementName, PageElement);
 
 declare global {
   interface HTMLElementTagNameMap {
