@@ -1,12 +1,14 @@
 import type { Context } from "hono";
 import { factory } from "../app-factory.ts";
-import { getMonthlyStatement } from "@app/bank-statement";
-import { toYearMonthCode } from "@app/bank-statement/year-month-code";
+import { getMonthlyStatement, getMonthlyStatementPdf } from "@app/bank-statement";
+import { InvalidYearMonthCodeError, toYearMonthCode } from "@app/bank-statement/year-month-code";
 import type { Transaction } from "@app/bank-statement/types";
+import { NetworkError } from "@app/lib/fetch";
+import { StorageNotFoundError, type StorageClient } from "@app/lib/storage";
 
 function extractYearMonthCodeFromPathParams(param: string | undefined) {
   if (!param) {
-    throw new Error("Missing yearMonthCode parameter");
+    throw new InvalidYearMonthCodeError("", "Missing yearMonthCode parameter");
   }
   return toYearMonthCode(param.split(".")[0]);
 }
@@ -55,37 +57,70 @@ function transactionsToCsv(transactions: Transaction[]): string {
   return `${bom}${headerLine}\n${rowLines}\n`;
 }
 
-const app = factory.createApp();
-app
-  .get("/:yearMonthCode{.+\\.json}", (c: Context) => {
-    try {
-      const yearMonthCode = extractYearMonthCodeFromPathParams(c.req.param("yearMonthCode"));
-      return getMonthlyStatement(yearMonthCode)
-        .then((content) => c.json(content))
-        .catch((error) => {
-          console.error(`Error fetching statement for ${yearMonthCode}:`, error);
-          return c.json({ error: "Statement not found or an error occurred." }, 404);
-        });
-    } catch (error) {
-      return c.json({ error: String(error) }, 400);
-    }
-  })
-  .get("/:yearMonthCode{.+\\.csv}", async (c: Context) => {
-    try {
-      const yearMonthCode = extractYearMonthCodeFromPathParams(c.req.param("yearMonthCode"));
-      const responseBody = await getMonthlyStatement(yearMonthCode).then((statement) =>
-        transactionsToCsv(statement.transactions),
-      );
-      return c.body(responseBody, 200, {
-        "Content-Type": "text/csv; charset=utf-8",
-        "Content-Disposition": `attachment; filename="${yearMonthCode}.csv"`,
-      });
-    } catch (error) {
-      return c.json({ error: String(error) }, 400);
-    }
-  })
-  .get("/:yearMonthCode{.+\\.html}", (c: Context) => {
-    return c.text("Not Implemented", 501);
-  });
+function handleStatementError(c: Context, yearMonthCode: string, error: unknown) {
+  if (error instanceof InvalidYearMonthCodeError) {
+    return c.json({ error: error.message }, 400);
+  }
+  if (error instanceof StorageNotFoundError) {
+    return c.json({ error: `Statement ${yearMonthCode} not found in storage.` }, 404);
+  }
+  if (error instanceof NetworkError) {
+    console.error(`Network error fetching statement for ${yearMonthCode}:`, error);
+    return c.json({ error: error.message }, 502);
+  }
+  console.error(`Error fetching statement for ${yearMonthCode}:`, error);
+  return c.json({ error: "Statement could not be loaded." }, 502);
+}
 
-export default app;
+export function createStatementsApp(storage?: StorageClient) {
+  const app = factory.createApp();
+
+  app
+    .get("/:yearMonthCode{.+\\.json}", async (c: Context) => {
+      let yearMonthCode = "";
+      try {
+        const resolved = extractYearMonthCodeFromPathParams(c.req.param("yearMonthCode"));
+        yearMonthCode = resolved;
+        const content = await getMonthlyStatement(resolved, storage);
+        return c.json(content);
+      } catch (error) {
+        return handleStatementError(c, yearMonthCode, error);
+      }
+    })
+    .get("/:yearMonthCode{.+\\.csv}", async (c: Context) => {
+      let yearMonthCode = "";
+      try {
+        const resolved = extractYearMonthCodeFromPathParams(c.req.param("yearMonthCode"));
+        yearMonthCode = resolved;
+        const statement = await getMonthlyStatement(resolved, storage);
+        const responseBody = transactionsToCsv(statement.transactions);
+        return c.body(responseBody, 200, {
+          "Content-Type": "text/csv; charset=utf-8",
+          "Content-Disposition": `attachment; filename="${resolved}.csv"`,
+        });
+      } catch (error) {
+        return handleStatementError(c, yearMonthCode, error);
+      }
+    })
+    .get("/:yearMonthCode{.+\\.pdf}", async (c: Context) => {
+      let yearMonthCode = "";
+      try {
+        const resolved = extractYearMonthCodeFromPathParams(c.req.param("yearMonthCode"));
+        yearMonthCode = resolved;
+        const pdfBytes = await getMonthlyStatementPdf(resolved, storage);
+        return c.body(new Uint8Array(pdfBytes), 200, {
+          "Content-Type": "application/pdf",
+          "Content-Disposition": `inline; filename="${resolved}.pdf"`,
+        });
+      } catch (error) {
+        return handleStatementError(c, yearMonthCode, error);
+      }
+    })
+    .get("/:yearMonthCode{.+\\.html}", (c: Context) => {
+      return c.text("Not Implemented", 501);
+    });
+
+  return app;
+}
+
+export default createStatementsApp();

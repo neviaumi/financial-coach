@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { Temporal } from "@js-temporal/polyfill";
-import { getStableStatementStartDate } from "./date.ts";
+import { getCalendarMonthPeriod, getStableStatementStartDate } from "./date.ts";
 
 describe("date utilities", () => {
   [
@@ -23,6 +23,25 @@ describe("date utilities", () => {
       } finally {
         timeSpy.mockRestore();
       }
+    });
+  });
+
+  it("computes exact calendar month period including leap years", () => {
+    expect(getCalendarMonthPeriod("2026-10")).toEqual({
+      start: "2026-10-01",
+      end: "2026-10-31",
+    });
+    expect(getCalendarMonthPeriod("2026-11")).toEqual({
+      start: "2026-11-01",
+      end: "2026-11-30",
+    });
+    expect(getCalendarMonthPeriod("2024-02")).toEqual({
+      start: "2024-02-01",
+      end: "2024-02-29",
+    });
+    expect(getCalendarMonthPeriod("2026-02")).toEqual({
+      start: "2026-02-01",
+      end: "2026-02-28",
     });
   });
 });

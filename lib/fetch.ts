@@ -1,3 +1,13 @@
+export const DEFAULT_MAX_RETRIES = 8;
+export const DEFAULT_BASE_DELAY_MS = 1_000;
+export const DEFAULT_MAX_WAIT_MS = 60_000;
+
+export interface RetryOptions {
+  maxRetries?: number;
+  baseDelayMs?: number;
+  maxWaitMs?: number;
+}
+
 class FetchResponseError extends Error {
   response: Response;
   body: string | undefined;
@@ -7,6 +17,74 @@ class FetchResponseError extends Error {
     this.response = resp;
     this.body = body;
   }
+}
+
+export class NetworkError extends Error {
+  constructor(message: string, options?: { cause?: unknown }) {
+    super(message, options);
+    this.name = "NetworkError";
+  }
+}
+
+export function calculateBackoffDelayMs(
+  retryNumber: number,
+  baseDelayMs: number = DEFAULT_BASE_DELAY_MS,
+  maxWaitMs: number = DEFAULT_MAX_WAIT_MS,
+): number {
+  const exponent = Math.max(0, retryNumber - 1);
+  return Math.min(baseDelayMs * 2 ** exponent, maxWaitMs);
+}
+
+function isRetryableStatus(status: number): boolean {
+  return status === 429 || status >= 500;
+}
+
+function sleep(delayMs: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, delayMs));
+}
+
+export async function fetchWithRetry(
+  input: string | URL | Request,
+  init?: RequestInit,
+  retryOptions: RetryOptions = {},
+): Promise<Response> {
+  const maxRetries = retryOptions.maxRetries ?? DEFAULT_MAX_RETRIES;
+  const baseDelayMs = retryOptions.baseDelayMs ?? DEFAULT_BASE_DELAY_MS;
+  const maxWaitMs = retryOptions.maxWaitMs ?? DEFAULT_MAX_WAIT_MS;
+  const totalAttempts = maxRetries + 1;
+  let lastError: unknown;
+  let lastStatus: number | undefined;
+
+  for (let attempt = 1; attempt <= totalAttempts; attempt += 1) {
+    try {
+      const response = await fetch(input, init);
+      if (!isRetryableStatus(response.status)) {
+        return response;
+      }
+      lastStatus = response.status;
+      lastError = new Error(`HTTP ${response.status} ${response.statusText}`.trim());
+    } catch (error) {
+      lastStatus = undefined;
+      lastError = error;
+    }
+
+    if (attempt < totalAttempts) {
+      await sleep(calculateBackoffDelayMs(attempt, baseDelayMs, maxWaitMs));
+    }
+  }
+
+  const target =
+    typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+  const detail =
+    lastStatus !== undefined
+      ? `last status ${lastStatus}`
+      : lastError instanceof Error
+        ? lastError.message
+        : String(lastError);
+  throw new NetworkError(
+    `A network error occurred while requesting ${target} after ${totalAttempts} attempts (${detail}).`,
+    { cause: lastError },
+  );
 }
 
 export async function verifyResponse(resp: Response): Promise<Response> {

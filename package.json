@@ -7,6 +7,7 @@
     "bank-statement",
     "lib",
     "server",
+    "worker",
     "web-client"
   ]
 }

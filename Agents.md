@@ -70,12 +70,15 @@ agents working in this repository.
 
 ---
 
-## 4. Antigravity Plugin & Scheduled Automations
+## 4. Antigravity Plugin & Event-Driven Consolidation
 
-This project bundles its Antigravity plugin and scheduled automations under
-`.gemini/config/plugins/financial-coach/`.
+Scheduled Antigravity sidecar automations (`financial-coach-daily-sync` and
+`financial-coach-monthly-consolidate`) and Docker `rclone` sync tooling have
+been retired. Raw bank statements and consolidated outputs are stored in the
+shared local file storage service (`storage-api`), and monthly consolidation
+runs via the shared PostgreSQL job queue (`queue.messages`) consumed by the
+host-native `worker/` service (`financial-coach-worker.service`), which calls
+the authenticated host `agy` CLI (`AgyCliClient`, following `my-assistent-poc`).
 
-For the complete guide on configuring `./scripts/rclone.sh`, installing or
-updating the plugin and sidecars (with dynamic `workspace_uris` injection), and
-enabling the automations in the Antigravity dashboard, see
+For plugin linking and one-time host sidecar cleanup instructions, see
 [`.gemini/config/plugins/Agents.md`](.gemini/config/plugins/Agents.md).

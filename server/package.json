@@ -6,6 +6,7 @@
     "@app/bank-statement": "*",
     "@app/lib": "*",
     "@hono/node-server": "1.19.17",
+    "@hono/swagger-ui": "^0.5.2",
     "hono": "4.13.13"
   },
   "devDependencies": {

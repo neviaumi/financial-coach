@@ -1,5 +1,4 @@
 import { css, html, LitElement } from "lit";
-import { customElement } from "lit/decorators.js";
 import { prefixedElementName } from "@/prefixed-element-name.ts";
 import "@wa/components/avatar/avatar.js";
 import { statement } from "@/signals.ts";
@@ -14,7 +13,6 @@ import "@wa/components/divider/divider.js";
 
 const elementNameStatementBalance = prefixedElementName<"statement-balance">("statement-balance");
 
-@customElement(elementNameStatementBalance)
 export class StatementBalanceElement extends SignalWatcher(LitElement) {
   static override styles = withWAStyles(css`
     :host {
@@ -58,7 +56,6 @@ export class StatementBalanceElement extends SignalWatcher(LitElement) {
 
 const elementNameBankBalance = prefixedElementName<"bank-balance">("bank-balance");
 
-@customElement(elementNameBankBalance)
 export class BankBalanceElement extends SignalWatcher(LitElement) {
   static override styles = withWAStyles(css`
     my-two-columns {
@@ -107,7 +104,6 @@ export class BankBalanceElement extends SignalWatcher(LitElement) {
 const elementNameStatementDateRange =
   prefixedElementName<"statement-date-range">("statement-date-range");
 
-@customElement(elementNameStatementDateRange)
 export class StatementDateRangeElement extends SignalWatcher(LitElement) {
   static override styles = withWAStyles(css`
     my-two-columns {
@@ -145,7 +141,6 @@ export class StatementDateRangeElement extends SignalWatcher(LitElement) {
 
 const elementNameInstitutionList = prefixedElementName<"institution-list">("institution-list");
 
-@customElement(elementNameInstitutionList)
 export class InstitutionListElement extends SignalWatcher(LitElement) {
   static override styles = withWAStyles(css`
     li {
@@ -233,7 +228,6 @@ export class InstitutionListElement extends SignalWatcher(LitElement) {
 
 const elementName = prefixedElementName<"header">("header");
 
-@customElement(elementName)
 export class HeaderElement extends LitElement {
   static override styles = withWAStyles(css`
     :host {
@@ -281,6 +275,12 @@ export class HeaderElement extends LitElement {
     `;
   }
 }
+
+customElements.define(elementNameStatementBalance, StatementBalanceElement);
+customElements.define(elementNameBankBalance, BankBalanceElement);
+customElements.define(elementNameStatementDateRange, StatementDateRangeElement);
+customElements.define(elementNameInstitutionList, InstitutionListElement);
+customElements.define(elementName, HeaderElement);
 
 declare global {
   interface HTMLElementTagNameMap {

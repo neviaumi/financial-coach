@@ -12,7 +12,6 @@ node_modules/
 
 # Local specifications
 /specs/
-/server/config/rclone.conf
 /.cache/
 /.agents/
 

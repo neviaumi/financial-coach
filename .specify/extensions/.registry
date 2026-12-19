@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0",
+  "extensions": {
+    "mwos": {
+      "version": "1.2.0",
+      "source": "local",
+      "manifest_hash": "sha256:7ced9a3e50c61c1cbdb7f1141e285bdb3b8ce5c1cff2259ac1d62ad63ecff6fd",
+      "enabled": true,
+      "priority": 10,
+      "registered_commands": {
+        "agy": [
+          "speckit.mwos.task",
+          "speckit.mwos.confirm-plan"
+        ]
+      },
+      "registered_skills": [],
+      "installed_at": "2026-12-19T14:26:22.986710+00:00"
+    }
+  }
+}

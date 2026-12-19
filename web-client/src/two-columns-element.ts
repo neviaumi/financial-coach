@@ -1,11 +1,9 @@
 import { html, LitElement } from "lit";
-import { customElement } from "lit/decorators.js";
 import { prefixedElementName } from "@/prefixed-element-name.ts";
 import { withWAStyles } from "@/wa-styles.ts";
 
 const elementName = prefixedElementName<"two-columns">("two-columns");
 
-@customElement(elementName)
 export class TwoColumnsElement extends LitElement {
   static override styles = withWAStyles();
 
@@ -21,6 +19,8 @@ export class TwoColumnsElement extends LitElement {
     `;
   }
 }
+
+customElements.define(elementName, TwoColumnsElement);
 
 declare global {
   interface HTMLElementTagNameMap {

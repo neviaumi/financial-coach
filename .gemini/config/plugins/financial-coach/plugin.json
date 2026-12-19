@@ -1,6 +1,6 @@
 {
   "name": "financial-coach",
-  "displayName": "Financial Coach Automations",
-  "description": "Scheduled Google Drive bank statement synchronization, deduplication, and monthly post-payday statement consolidation for Financial Coach.",
-  "version": "1.0.0"
+  "displayName": "Financial Coach",
+  "description": "Custom financial statement extraction and classification subagents for Financial Coach. Scheduled sidecar automations and Google Drive sync have been retired in favor of event-driven consolidation over the shared job queue and local file storage.",
+  "version": "2.0.0"
 }

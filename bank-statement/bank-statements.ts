@@ -1,9 +1,12 @@
+import { createStorageClientFromEnv, type StorageClient } from "@app/lib/storage";
 import type { Statement, Transaction } from "./types.ts";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { filePathRelativeToCacheDir } from "@app/lib/workspace";
 import type { YearMonthCode } from "./year-month-code.ts";
 
 type BaseStatement = Omit<Statement, "period" | "balance">;
+
+function resolveStorageClient(storage?: StorageClient): StorageClient {
+  return storage ?? createStorageClientFromEnv();
+}
 
 export function withPeriod(
   statement: BaseStatement,
@@ -32,12 +35,9 @@ export function fromTransactions(
 ): Omit<Statement, "period" | "balance"> {
   const transactionsSorted = transactions
     .map((transaction) => {
-      const to = (() => {
-        if (transaction.remittanceInformationUnstructured) {
-          return transaction.remittanceInformationUnstructured;
-        }
-        return transaction.creditorName;
-      })();
+      const to = transaction.remittanceInformationUnstructured
+        ? transaction.remittanceInformationUnstructured
+        : transaction.creditorName;
       return Object.assign(transaction, {
         to: to!,
       });
@@ -55,15 +55,37 @@ export function fromTransactions(
 export async function saveTransactionsAsMonthlyStatement(
   yearMonthCode: YearMonthCode,
   statement: Statement,
-) {
-  const dir = filePathRelativeToCacheDir("statements/Consolidated");
-  await mkdir(dir, { recursive: true });
-  const filePath = filePathRelativeToCacheDir(`statements/Consolidated/${yearMonthCode}.json`);
-  await writeFile(filePath, JSON.stringify(statement, null, 4), "utf-8");
+  storage?: StorageClient,
+): Promise<void> {
+  const client = resolveStorageClient(storage);
+  const path = client.resolveStatementPath(`Consolidated/${yearMonthCode}.json`);
+  await client.putFile(path, JSON.stringify(statement, null, 2), "application/json");
 }
 
-export async function getMonthlyStatement(yearMonthCode: YearMonthCode): Promise<Statement> {
-  const filePath = filePathRelativeToCacheDir(`statements/Consolidated/${yearMonthCode}.json`);
-  const content = await readFile(filePath, "utf-8");
-  return JSON.parse(content) as Statement;
+export async function getMonthlyStatement(
+  yearMonthCode: YearMonthCode,
+  storage?: StorageClient,
+): Promise<Statement> {
+  const client = resolveStorageClient(storage);
+  const path = client.resolveStatementPath(`Consolidated/${yearMonthCode}.json`);
+  return client.getJson<Statement>(path);
+}
+
+export async function saveMonthlyStatementPdf(
+  yearMonthCode: YearMonthCode,
+  pdfBytes: Buffer | Uint8Array,
+  storage?: StorageClient,
+): Promise<void> {
+  const client = resolveStorageClient(storage);
+  const path = client.resolveStatementPath(`Consolidated/${yearMonthCode}.pdf`);
+  await client.putFile(path, pdfBytes, "application/pdf");
+}
+
+export async function getMonthlyStatementPdf(
+  yearMonthCode: YearMonthCode,
+  storage?: StorageClient,
+): Promise<Buffer> {
+  const client = resolveStorageClient(storage);
+  const path = client.resolveStatementPath(`Consolidated/${yearMonthCode}.pdf`);
+  return client.getFile(path);
 }

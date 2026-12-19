@@ -1,0 +1,15 @@
+installed:
+- mwos
+settings:
+  auto_execute_hooks: true
+hooks:
+  before_implement:
+  - extension: mwos
+    command: speckit.mwos.confirm-plan
+    enabled: true
+    optional: false
+    priority: 10
+    prompt: Execute speckit.mwos.confirm-plan?
+    description: Require explicit plan approval before /speckit-implement executes
+      any tasks
+    condition: null

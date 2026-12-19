@@ -5,8 +5,10 @@ services:
       dockerfile: server/Dockerfile
     container_name: financial-coach-server
     restart: unless-stopped
-    volumes:
-      - ./.cache:/app/.cache
+    environment:
+      - DATABASE_URL=${DATABASE_URL}
+      - STORAGE_API_URL=${STORAGE_API_URL:-http://storage-api:8000}
+      - STORAGE_STATEMENTS_PREFIX=${STORAGE_STATEMENTS_PREFIX:-expense/Statements}
     networks:
       - proxy-network
     labels:
