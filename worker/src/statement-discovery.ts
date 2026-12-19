@@ -1,4 +1,3 @@
-import { Temporal } from "@js-temporal/polyfill";
 import type { StorageClient, StorageFileItem } from "@app/lib/storage";
 import { dateFromYearMonthCode, type YearMonthCode } from "@app/bank-statement/year-month-code";
 

@@ -1,5 +1,4 @@
 import { describe, it, expect, vi } from "vitest";
-import { Temporal } from "@js-temporal/polyfill";
 import { getCalendarMonthPeriod, getStableStatementStartDate } from "./date.ts";
 
 describe("date utilities", () => {

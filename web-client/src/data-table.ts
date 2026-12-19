@@ -3,21 +3,35 @@ import { prefixedElementName } from "@/prefixed-element-name.ts";
 import { customElement, property } from "lit/decorators.js";
 import {
   type ColumnDef as _ColumnDef,
+  createColumnHelper as _createColumnHelper,
   flexRender,
-  getCoreRowModel,
+  type RowData,
   TableController,
+  tableFeatures,
 } from "@tanstack/lit-table";
 import { withWAStyles } from "@/wa-styles.ts";
 
 const elementName = prefixedElementName<"data-table">("data-table");
+
+export const baseTableFeatures = tableFeatures({});
+export type BaseTableFeatures = typeof baseTableFeatures;
+
 export function getValueFromInfo(info: { getValue: () => unknown }) {
   return info.getValue();
 }
-export { createColumnHelper } from "@tanstack/lit-table";
-export type ColumnDef<T> = _ColumnDef<T>;
+
+export function createColumnHelper<TData extends RowData>() {
+  return _createColumnHelper<BaseTableFeatures, TData>();
+}
+
+export type ColumnDef<TData extends RowData, TValue = any> = _ColumnDef<
+  BaseTableFeatures,
+  TData,
+  TValue
+>;
 
 @customElement(elementName)
-export class DataTableElement<TData> extends LitElement {
+export class DataTableElement<TData extends RowData> extends LitElement {
   static override styles = withWAStyles(css`
     tbody tr td {
       align-content: center;
@@ -32,12 +46,12 @@ export class DataTableElement<TData> extends LitElement {
 
   @property({ attribute: false })
   calculateRowTitle: (row: TData) => string = () => "";
-  private tableController = new TableController<TData>(this);
+  private tableController = new TableController<BaseTableFeatures, TData>(this);
   override render() {
     const table = this.tableController.table({
+      features: baseTableFeatures,
       data: this.data,
       columns: this.columns,
-      getCoreRowModel: getCoreRowModel(),
     });
     return html`
       <table>
@@ -66,7 +80,7 @@ export class DataTableElement<TData> extends LitElement {
             return html`
               <tr title="${rowTitle}" aria-label="${rowTitle}">
                 ${row
-                  .getVisibleCells()
+                  .getAllCells()
                   .map(
                     (cell) => html`
                       <td part="cell">
@@ -85,6 +99,6 @@ export class DataTableElement<TData> extends LitElement {
 
 declare global {
   interface HTMLElementTagNameMap {
-    [elementName]: DataTableElement<unknown>;
+    [elementName]: DataTableElement<Record<string, unknown>>;
   }
 }

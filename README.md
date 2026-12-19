@@ -105,7 +105,7 @@ expense/Statements/
   `headless-browser` (CDP on port `9222`).
 - **Authenticated Host `agy` CLI**: `/usr/bin/agy` signed in for the host user
   running `financial-coach-worker`.
-- **Node.js** (LTS 24+, managed via `fnm`): For local development, the
+- **Node.js** (LTS 26+, managed via `fnm`): For local development, the
   host-native worker service, testing, and linting.
 
 ### Running in Production

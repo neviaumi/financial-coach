@@ -1,4 +1,3 @@
-import { Temporal } from "@js-temporal/polyfill";
 import { dateFromYearMonthCode, type YearMonthCode } from "./year-month-code.ts";
 
 export function getStableStatementStartDate(date: Temporal.PlainDate): Temporal.PlainDate {
