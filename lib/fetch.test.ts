@@ -96,4 +96,54 @@ describe("fetchWithRetry", () => {
     ).rejects.toThrow(NetworkError);
     expect(attempts).toBe(9);
   });
+
+  it("fails immediately on pre-aborted AbortSignal without making requests", async () => {
+    let attempts = 0;
+    const { url } = await startServer((_req, res) => {
+      attempts += 1;
+      res.writeHead(200, { "Content-Type": "text/plain" });
+      res.end("ok");
+    });
+
+    const controller = new AbortController();
+    controller.abort();
+
+    await expect(
+      fetchWithRetry(
+        `${url}/ping`,
+        { signal: controller.signal },
+        { maxRetries: 5, baseDelayMs: 100 },
+      ),
+    ).rejects.toThrow(/abort/i);
+    expect(attempts).toBe(0);
+  });
+
+  it("cancels backoff sleep immediately when AbortSignal aborts after a retryable response", async () => {
+    let attempts = 0;
+    const { url } = await startServer((_req, res) => {
+      attempts += 1;
+      res.writeHead(503, { "Content-Type": "text/plain" });
+      res.end("unavailable");
+    });
+
+    const controller = new AbortController();
+    const startedAt = Date.now();
+    const timer = setTimeout(() => controller.abort(), 25);
+
+    try {
+      await expect(
+        fetchWithRetry(
+          `${url}/slow-retry`,
+          { signal: controller.signal },
+          { maxRetries: 5, baseDelayMs: 10_000, maxWaitMs: 10_000 },
+        ),
+      ).rejects.toThrow(/abort/i);
+    } finally {
+      clearTimeout(timer);
+    }
+
+    const elapsedMs = Date.now() - startedAt;
+    expect(attempts).toBe(1);
+    expect(elapsedMs).toBeLessThan(1_000);
+  });
 });

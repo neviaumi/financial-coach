@@ -2,6 +2,7 @@ import { css, html, LitElement, nothing } from "lit";
 import { unsafeHTML } from "lit/directives/unsafe-html.js";
 import { map } from "lit/directives/map.js";
 import { customElement } from "lit/decorators.js";
+import { SignalWatcher } from "@lit-labs/signals";
 import { statement } from "@/signals.ts";
 import { prefixedElementName } from "@/prefixed-element-name.ts";
 import { createColumnHelper, getValueFromInfo } from "@/data-table.ts";
@@ -17,7 +18,7 @@ import "@wa/components/card/card.js";
 const aiReviewElementName = prefixedElementName<"ai-review">("ai-review");
 
 @customElement(aiReviewElementName)
-export class AiReviewElement extends LitElement {
+export class AiReviewElement extends SignalWatcher(LitElement) {
   static override styles = withWAStyles(css`
     wa-card::part(header) {
       padding-top: var(--wa-space-l);
@@ -160,7 +161,7 @@ const columns = [
 ];
 
 @customElement(elementName)
-export class BodyElement extends LitElement {
+export class BodyElement extends SignalWatcher(LitElement) {
   static override styles = withWAStyles(css`
     :host {
       --payout-color: var(--wa-color-danger-fill-normal);

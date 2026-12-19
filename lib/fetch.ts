@@ -39,8 +39,35 @@ function isRetryableStatus(status: number): boolean {
   return status === 429 || status >= 500;
 }
 
-function sleep(delayMs: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, delayMs));
+function createAbortError(signal: AbortSignal): unknown {
+  return signal.reason ?? new DOMException("The operation was aborted.", "AbortError");
+}
+
+function isAbortError(error: unknown, signal?: AbortSignal | null): boolean {
+  if (signal?.aborted) return true;
+  return (
+    (error instanceof Error && error.name === "AbortError") ||
+    (error instanceof DOMException && error.name === "AbortError")
+  );
+}
+
+function sleep(delayMs: number, signal?: AbortSignal | null): Promise<void> {
+  if (signal?.aborted) {
+    return Promise.reject(createAbortError(signal));
+  }
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, delayMs);
+
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(createAbortError(signal!));
+    };
+
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
 }
 
 export async function fetchWithRetry(
@@ -48,6 +75,11 @@ export async function fetchWithRetry(
   init?: RequestInit,
   retryOptions: RetryOptions = {},
 ): Promise<Response> {
+  const signal = init?.signal;
+  if (signal?.aborted) {
+    throw createAbortError(signal);
+  }
+
   const maxRetries = retryOptions.maxRetries ?? DEFAULT_MAX_RETRIES;
   const baseDelayMs = retryOptions.baseDelayMs ?? DEFAULT_BASE_DELAY_MS;
   const maxWaitMs = retryOptions.maxWaitMs ?? DEFAULT_MAX_WAIT_MS;
@@ -64,12 +96,15 @@ export async function fetchWithRetry(
       lastStatus = response.status;
       lastError = new Error(`HTTP ${response.status} ${response.statusText}`.trim());
     } catch (error) {
+      if (isAbortError(error, signal)) {
+        throw error;
+      }
       lastStatus = undefined;
       lastError = error;
     }
 
     if (attempt < totalAttempts) {
-      await sleep(calculateBackoffDelayMs(attempt, baseDelayMs, maxWaitMs));
+      await sleep(calculateBackoffDelayMs(attempt, baseDelayMs, maxWaitMs), signal);
     }
   }
 

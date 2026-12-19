@@ -13,7 +13,7 @@ export interface ServerDependencies {
 export function createApp(deps: ServerDependencies = {}) {
   const app = factory.createApp();
   app.route("/api", createDocsApp());
-  app.route("/api/statements/", createStatementsApp(deps.storage));
+  app.route("/api/statements", createStatementsApp(deps.storage));
   app.route("/api/consolidations", createConsolidationsApp(deps.queue));
   return app;
 }

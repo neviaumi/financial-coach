@@ -1,3 +1,4 @@
+import "./navbar-element.ts";
 import "./page-element.ts";
 import "./body-element.ts";
 import "./header-element.ts";

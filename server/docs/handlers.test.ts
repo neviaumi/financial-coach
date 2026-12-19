@@ -20,6 +20,7 @@ describe("Swagger UI and OpenAPI docs endpoints", () => {
     expect(doc.paths["/api/consolidations"]).toHaveProperty("post");
     expect(doc.paths["/api/consolidations"]).toHaveProperty("get");
     expect(doc.paths["/api/consolidations/{id}"]).toHaveProperty("get");
+    expect(doc.paths["/api/statements"]).toHaveProperty("get");
     expect(doc.paths["/api/statements/{yearMonthCode}.json"]).toHaveProperty("get");
     expect(doc.paths["/api/statements/{yearMonthCode}.csv"]).toHaveProperty("get");
     expect(doc.paths["/api/statements/{yearMonthCode}.pdf"]).toHaveProperty("get");
@@ -28,6 +29,8 @@ describe("Swagger UI and OpenAPI docs endpoints", () => {
     expect(doc.components.schemas).toHaveProperty("ActiveJobConflict");
     expect(doc.components.schemas).toHaveProperty("ErrorResponse");
     expect(doc.components.schemas).toHaveProperty("Statement");
+    expect(doc.components.schemas).toHaveProperty("StatementPeriodEntry");
+    expect(doc.components.schemas).toHaveProperty("StatementListResponse");
   });
 
   it("serves interactive Swagger UI at GET /api/docs referencing /api/openapi.json", async () => {

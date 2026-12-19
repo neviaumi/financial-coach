@@ -1,6 +1,10 @@
 import type { Context } from "hono";
 import { factory } from "../app-factory.ts";
-import { getMonthlyStatement, getMonthlyStatementPdf } from "@app/bank-statement";
+import {
+  getMonthlyStatement,
+  getMonthlyStatementPdf,
+  listAvailableMonthlyStatements,
+} from "@app/bank-statement";
 import { InvalidYearMonthCodeError, toYearMonthCode } from "@app/bank-statement/year-month-code";
 import type { Transaction } from "@app/bank-statement/types";
 import { NetworkError } from "@app/lib/fetch";
@@ -76,6 +80,19 @@ export function createStatementsApp(storage?: StorageClient) {
   const app = factory.createApp();
 
   app
+    .get("/", async (c: Context) => {
+      try {
+        const data = await listAvailableMonthlyStatements(storage);
+        return c.json({ data });
+      } catch (error) {
+        if (error instanceof NetworkError) {
+          console.error("Network error listing consolidated statements:", error);
+          return c.json({ error: error.message }, 502);
+        }
+        console.error("Error listing consolidated statements:", error);
+        return c.json({ error: "Statements could not be listed." }, 502);
+      }
+    })
     .get("/:yearMonthCode{.+\\.json}", async (c: Context) => {
       let yearMonthCode = "";
       try {

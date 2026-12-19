@@ -1,5 +1,9 @@
-import { createStorageClientFromEnv, type StorageClient } from "@app/lib/storage";
-import type { Statement, Transaction } from "./types.ts";
+import {
+  createStorageClientFromEnv,
+  type StorageClient,
+  type StorageFileItem,
+} from "@app/lib/storage";
+import type { Statement, StatementPeriodEntry, Transaction } from "./types.ts";
 import type { YearMonthCode } from "./year-month-code.ts";
 
 type BaseStatement = Omit<Statement, "period" | "balance">;
@@ -88,4 +92,41 @@ export async function getMonthlyStatementPdf(
   const client = resolveStorageClient(storage);
   const path = client.resolveStatementPath(`Consolidated/${yearMonthCode}.pdf`);
   return client.getFile(path);
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+export function parseConsolidatedStatementPeriods(
+  files: readonly StorageFileItem[],
+  statementsPrefix: string,
+): StatementPeriodEntry[] {
+  const normalizedPrefix = statementsPrefix.replace(/^\/+|\/+$/g, "");
+  const consolidatedPattern = new RegExp(
+    `^${escapeRegExp(normalizedPrefix)}/Consolidated/(\\d{4})-(0[1-9]|1[0-2])\\.json$`,
+  );
+  const seen = new Map<string, StatementPeriodEntry>();
+
+  for (const file of files) {
+    const match = consolidatedPattern.exec(file.path);
+    if (!match) continue;
+    const year = Number.parseInt(match[1], 10);
+    const month = Number.parseInt(match[2], 10);
+    const key = `${year}-${match[2]}`;
+    if (!seen.has(key)) {
+      seen.set(key, { year, month });
+    }
+  }
+
+  return [...seen.values()].toSorted((a, b) => b.year - a.year || b.month - a.month);
+}
+
+export async function listAvailableMonthlyStatements(
+  storage?: StorageClient,
+): Promise<StatementPeriodEntry[]> {
+  const client = resolveStorageClient(storage);
+  const prefix = client.resolveStatementPath("Consolidated/");
+  const result = await client.searchFiles(prefix, false);
+  return parseConsolidatedStatementPeriods(result.files, client.statementsPrefix);
 }

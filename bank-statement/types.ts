@@ -52,3 +52,8 @@ export type Statement = {
   };
   transactions: Array<Transaction & { to: string }>;
 };
+
+export type StatementPeriodEntry = {
+  year: number;
+  month: number;
+};

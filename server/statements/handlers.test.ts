@@ -3,12 +3,14 @@ import type { AddressInfo } from "node:net";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { StorageClient } from "@app/lib/storage";
 import type { Statement } from "@app/bank-statement/types";
+import { createApp } from "../app.ts";
 import { createStatementsApp } from "./handlers.ts";
 
 describe("GET /api/statements handlers", () => {
   let server: Server;
   let storage: StorageClient;
   let failWith503 = false;
+  let searchFilesList: string[] = [];
 
   const sampleStatement: Statement = {
     period: { start: "2026-10-01", end: "2026-10-31" },
@@ -34,10 +36,42 @@ describe("GET /api/statements handlers", () => {
 
   beforeEach(async () => {
     failWith503 = false;
+    searchFilesList = [
+      "expense/Statements/Consolidated/2026-10.json",
+      "expense/Statements/Consolidated/2026-10.pdf",
+      "expense/Statements/Consolidated/2026-09.json",
+      "expense/Statements/Consolidated/2025-12.json",
+      "expense/Statements/Consolidated/2026-11.pdf",
+      "expense/Statements/Consolidated/2026-13.json",
+      "expense/Statements/Consolidated/notes.txt",
+      "expense/Statements/Consolidated/archive/2024-01.json",
+    ];
     server = createServer((req, res) => {
+      const requestUrl = new URL(req.url ?? "/", "http://127.0.0.1");
+
       if (failWith503) {
         res.writeHead(503, { "Content-Type": "text/plain" });
         res.end("storage unavailable");
+        return;
+      }
+
+      if (requestUrl.pathname === "/search") {
+        const prefix = requestUrl.searchParams.get("prefix") ?? "";
+        const recursive = requestUrl.searchParams.get("recursive") !== "false";
+        const files = searchFilesList
+          .filter((key) => {
+            if (!key.startsWith(prefix)) return false;
+            if (recursive) return true;
+            return !key.slice(prefix.length).includes("/");
+          })
+          .map((key) => ({
+            path: key,
+            blob_url: `http://127.0.0.1/${key}`,
+            size: 100,
+            content_type: key.endsWith(".pdf") ? "application/pdf" : "application/json",
+          }));
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ prefixes: [], files }));
         return;
       }
 
@@ -101,5 +135,34 @@ describe("GET /api/statements handlers", () => {
     failWith503 = true;
     expect((await app.request("/2026-10.json")).status).toBe(502);
     expect((await app.request("/2026-10.pdf")).status).toBe(502);
+    expect((await app.request("/")).status).toBe(502);
+  });
+
+  it("lists available consolidated statements via GET /api/statements and preserves read routes", async () => {
+    const app = createApp({ storage });
+
+    const listRes = await app.request("/api/statements");
+    expect(listRes.status).toBe(200);
+    expect(await listRes.json()).toEqual({
+      data: [
+        { year: 2026, month: 10 },
+        { year: 2026, month: 9 },
+        { year: 2025, month: 12 },
+      ],
+    });
+
+    expect((await app.request("/api/statements/2026-10.json")).status).toBe(200);
+    expect((await app.request("/api/statements/2026-10.csv")).status).toBe(200);
+    expect((await app.request("/api/statements/2026-10.pdf")).status).toBe(200);
+
+    searchFilesList = [];
+    const emptyRes = await app.request("/api/statements");
+    expect(emptyRes.status).toBe(200);
+    expect(await emptyRes.json()).toEqual({ data: [] });
+
+    failWith503 = true;
+    const outageRes = await app.request("/api/statements");
+    expect(outageRes.status).toBe(502);
+    expect(await outageRes.json()).toHaveProperty("error");
   });
 });

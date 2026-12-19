@@ -184,6 +184,32 @@ export const openApiDocument = {
         },
       },
     },
+    "/api/statements": {
+      get: {
+        tags: ["statements"],
+        summary: "List available consolidated monthly statements",
+        description:
+          "Discovers all viewable consolidated monthly statement JSON files in shared local file storage and returns deduplicated numeric year/month periods ordered newest-first.",
+        responses: {
+          "200": {
+            description: "Newest-first list of available consolidated monthly statement periods.",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/StatementListResponse" },
+              },
+            },
+          },
+          "502": {
+            description: "Upstream shared storage network error.",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/ErrorResponse" },
+              },
+            },
+          },
+        },
+      },
+    },
     "/api/statements/{yearMonthCode}.json": {
       get: {
         tags: ["statements"],
@@ -404,6 +430,24 @@ export const openApiDocument = {
         required: ["error"],
         properties: {
           error: { type: "string" },
+        },
+      },
+      StatementPeriodEntry: {
+        type: "object",
+        required: ["year", "month"],
+        properties: {
+          year: { type: "integer", minimum: 1000, maximum: 9999, example: 2026 },
+          month: { type: "integer", minimum: 1, maximum: 12, example: 10 },
+        },
+      },
+      StatementListResponse: {
+        type: "object",
+        required: ["data"],
+        properties: {
+          data: {
+            type: "array",
+            items: { $ref: "#/components/schemas/StatementPeriodEntry" },
+          },
         },
       },
       Amount: {
