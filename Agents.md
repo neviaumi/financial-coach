@@ -70,7 +70,7 @@ agents working in this repository.
 
 ---
 
-## 4. Antigravity Plugin & Event-Driven Consolidation
+## 4. Workspace Subagents & Event-Driven Consolidation
 
 Scheduled Antigravity sidecar automations (`financial-coach-daily-sync` and
 `financial-coach-monthly-consolidate`) and Docker `rclone` sync tooling have
@@ -80,5 +80,4 @@ runs via the shared PostgreSQL job queue (`queue.messages`) consumed by the
 host-native `worker/` service (`financial-coach-worker.service`), which calls
 the authenticated host `agy` CLI (`AgyCliClient`, following `my-assistent-poc`).
 
-For plugin linking and one-time host sidecar cleanup instructions, see
-[`.gemini/config/plugins/Agents.md`](.gemini/config/plugins/Agents.md).
+Workspace subagents (`statement-extractor` and `statement-classifier`) live directly in [`.agents/agents/`](.agents/agents/) and bundled library skills are registered via [`.agents/skills.json`](.agents/skills.json), so Antigravity discovers them automatically without manual plugin symlinking.

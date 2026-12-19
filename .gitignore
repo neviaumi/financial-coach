@@ -13,8 +13,8 @@ node_modules/
 # Local specifications
 /specs/
 /.cache/
-/.agents/*
-!/.agents/skills.json
+# Symlinks into gitignored .specify/extensions/mwos/
+/.agents/skills/speckit-mwos-*
 
 dist/
 coverage/
