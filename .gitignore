@@ -13,7 +13,8 @@ node_modules/
 # Local specifications
 /specs/
 /.cache/
-/.agents/
+/.agents/*
+!/.agents/skills.json
 
 dist/
 coverage/
