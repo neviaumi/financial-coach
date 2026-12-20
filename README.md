@@ -94,6 +94,15 @@ expense/Statements/
   `https://finance.home.handy-david.dev/api/statements/2026-10.pdf`
 - **Dashboard UI**: `https://finance.home.handy-david.dev/statements/2026-10`
 
+## Mobile Trigger (Android Tasker)
+
+Trigger monthly statement consolidation directly inside the **Tasker** app on
+Android with two choices—**Latest (Previous Month)** or **Pick Year & Month**
+(automatic rolling 5-year list and zero-padded `01`–`12` months)—with immediate
+queued confirmation feedback. Follow the step-by-step manual setup, verification,
+and troubleshooting guide in
+[docs/android-tasker-trigger.md](docs/android-tasker-trigger.md).
+
 ## Getting Started
 
 ### Prerequisites
